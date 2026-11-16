@@ -1,423 +1,316 @@
+import random
 import tkinter as tk
+import unicodedata
+from pathlib import Path
 
 import customtkinter as ctk
 
-NOME = "Aldric"
-NIVEL = 8
-DANO_BASE = 10
-ARMADURA_BASE = 20
-VIDA_MAX = 100
-CUSTO_ESPACOS = 50
+try:
+    from PIL import Image, ImageOps, ImageTk
+except ImportError:
+    Image = None
 
-MADEIRA = "#3a2314"
-PAINEL = "#4b2f1b"
-BORDA = "#8c6a3c"
-OURO = "#f0c96a"
-SLOT = "#2b1a0f"
-SLOT_BORDA = "#6e5030"
-SLOT_HOVER = "#3d2616"
-TEXTO = "#f3e3c0"
-TEXTO_MUDO = "#8a7a5e"
-PALCO = "#0d3342"
-ESCURO = "#1a1208"
+ASSETS = Path(__file__).parent / "assets"
 
-SKINS = ["#e8e4d0", "#3d6ea8", "#a83d3d", "#3da869", "#7a3da8"]
+OUT = "#1a1208"
+OURO = "#f2c230"
+FUNDO = "#8c8c8c"
 
-
-def item(nome, tipo, dano=0, armadura=0, cor="#c9ced8", sigla="?", cura=0):
-    return {
-        "nome": nome,
-        "tipo": tipo,
-        "dano": dano,
-        "armadura": armadura,
-        "cor": cor,
-        "sigla": sigla,
-        "cura": cura,
-    }
-
-
-ITENS = {
-    "espada_ferro": item("Espada de ferro", "arma", dano=12, cor="#d7dbe6", sigla="Es"),
-    "espada_longa": item("Espada longa", "arma", dano=25, cor="#9fd3ff", sigla="EL"),
-    "escudo": item("Escudo de madeira", "escudo", armadura=40, cor="#c98a43", sigla="Ec"),
-    "elmo": item("Elmo de aço", "cabeca", armadura=25, cor="#b8bcc8", sigla="El"),
-    "ombreiras": item("Ombreiras", "ombro", armadura=20, cor="#a9b0c4", sigla="Om"),
-    "peitoral": item("Peitoral de aço", "peito", armadura=60, cor="#c4c8d4", sigla="Pe"),
-    "luvas": item("Luvas de couro", "maos", armadura=12, cor="#b98a5a", sigla="Lv"),
-    "botas": item("Botas reforçadas", "pes", armadura=15, cor="#a9744a", sigla="Bo"),
-    "colar": item("Colar de prata", "pescoco", dano=3, armadura=4, cor="#dfe3ea", sigla="Co"),
-    "capa": item("Capa de viagem", "capa", armadura=8, cor="#b5524a", sigla="Ca"),
-    "anel_rubi": item("Anel de rubi", "anel", dano=5, cor="#e86a6a", sigla="Ar"),
-    "anel_ouro": item("Anel de ouro", "anel", armadura=6, cor="#f0c96a", sigla="Ao"),
-    "amuleto": item("Amuleto de jade", "amuleto", dano=2, armadura=10, cor="#7ad9c6", sigla="Am"),
-    "pocao": item("Poção de vida", "consumivel", cor="#e86a8a", sigla="Po", cura=30),
-    "cenoura": item("Cenoura", "consumivel", cor="#f0a04b", sigla="Ce", cura=5),
-    "erva": item("Erva curativa", "consumivel", cor="#8fcf6a", sigla="Er", cura=10),
-    "moedas": item("Moedas de ouro", "misc", cor="#f4d35e", sigla="Ou"),
-}
-
-ESQUERDA = [
-    ("cabeca", "Cabeça"),
-    ("ombro", "Ombros"),
-    ("peito", "Peito"),
-    ("maos", "Mãos"),
-    ("pes", "Pés"),
+LUTADORES = [
+    {"nome": "Tsun Chan", "fundo": "#2f7f93", "pele": "#e8b88a", "roupa": "#3e6fb0", "calca": "#2c4f86",
+     "detalhe": "#1d2d55", "cabelo": "spiky", "cabelo_cor": "#10152a", "arma": "nenhuma",
+     "forca": 6, "agil": 9, "defesa": 5},
+    {"nome": "Kimera", "fundo": "#d9763a", "pele": "#e8b88a", "roupa": "#c0392b", "calca": "#2a2a2a",
+     "detalhe": "#1a1a1a", "cabelo": "rabo", "cabelo_cor": "#1a1a1a", "arma": "adagas",
+     "forca": 6, "agil": 9, "defesa": 4},
+    {"nome": "Numana", "fundo": "#c9c9c9", "pele": "#b07a55", "roupa": "#ececec", "calca": "#d8d8d8",
+     "detalhe": "#d33f3f", "cabelo": "longo", "cabelo_cor": "#2a1a12", "arma": "cajado",
+     "forca": 5, "agil": 7, "defesa": 7},
+    {"nome": "Dragão", "fundo": "#e3b98c", "pele": "#d9a679", "roupa": "#e88a1a", "calca": "#e88a1a",
+     "detalhe": "#8a4a0a", "cabelo": "careca", "cabelo_cor": "#000000", "arma": "nunchaku", "nu": True,
+     "forca": 8, "agil": 6, "defesa": 7},
+    {"nome": "Redhell", "fundo": "#2f8f6a", "pele": "#c9a07a", "roupa": "#c0392b", "calca": "#a02a22",
+     "detalhe": "#1f5f46", "cabelo": "elmo", "cabelo_cor": "#222222", "arma": "lanca",
+     "forca": 9, "agil": 5, "defesa": 8},
+    {"nome": "Sombra", "fundo": "#d0933f", "pele": "#e8b88a", "roupa": "#2b2b2b", "calca": "#1f1f1f",
+     "detalhe": "#c0392b", "cabelo": "mascara", "cabelo_cor": "#111111", "arma": "katana",
+     "forca": 7, "agil": 8, "defesa": 5},
 ]
-DIREITA = [
-    ("pescoco", "Pescoço"),
-    ("capa", "Capa"),
-    ("anel1", "Anel"),
-    ("anel2", "Anel"),
-    ("amuleto", "Amuleto"),
-]
+
+
+def nome_arquivo(nome):
+    base = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+    return base.lower().replace(" ", "_")
+
+
+def clarear(cor, t=0.25):
+    r, g, b = (int(cor[i:i + 2], 16) for i in (1, 3, 5))
+    r, g, b = (round(v + (255 - v) * t) for v in (r, g, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def desenhar_lutador(c, f, ox, oy, s, espelho=False, tag="fig"):
+    d = -1 if espelho else 1
+
+    def X(x):
+        return ox + d * x * s
+
+    def Y(y):
+        return oy + y * s
+
+    def ret(x1, y1, x2, y2, cor):
+        c.create_rectangle(X(x1), Y(y1), X(x2), Y(y2), fill=cor, outline=OUT, tags=tag)
+
+    def ov(x1, y1, x2, y2, cor, borda=OUT):
+        c.create_oval(X(x1), Y(y1), X(x2), Y(y2), fill=cor, outline=borda, tags=tag)
+
+    def pol(pts, cor):
+        c.create_polygon([v for x, y in pts for v in (X(x), Y(y))], fill=cor, outline=OUT, tags=tag)
+
+    def lin(pts, cor, larg):
+        c.create_line([v for x, y in pts for v in (X(x), Y(y))], fill=cor,
+                      width=max(1, round(larg * s)), capstyle="round", joinstyle="round", tags=tag)
+
+    def arco(x1, y1, x2, y2, cor):
+        c.create_arc(X(x1), Y(y1), X(x2), Y(y2), start=0, extent=180, style="chord",
+                     fill=cor, outline=OUT, tags=tag)
+
+    pele, cabelo = f["pele"], f["cabelo_cor"]
+    nu = f.get("nu", False)
+    modelo = f["cabelo"]
+
+    if modelo == "longo":
+        pol([(-20, 30), (20, 30), (27, 112), (-27, 112)], cabelo)
+
+    ret(-22, 130, -4, 192, f["calca"])
+    ret(4, 130, 22, 192, f["calca"])
+    ret(-26, 190, -2, 200, "#2a1a0f")
+    ret(2, 190, 26, 200, "#2a1a0f")
+
+    ret(-24, 60, 24, 132, pele if nu else f["roupa"])
+    if nu:
+        ov(-7, 78, 7, 92, "#222222", "#222222")
+        for yy in (98, 106, 114):
+            lin([(-8, yy), (8, yy)], "#b88a5f", 2)
+    else:
+        lin([(0, 60), (0, 122)], f["detalhe"], 3)
+    ret(-24, 122, 24, 134, f["detalhe"])
+
+    manga = pele if nu else f["roupa"]
+    ret(-38, 64, -24, 122, manga)
+    ret(24, 64, 38, 122, manga)
+    ov(-40, 118, -22, 134, pele)
+    ov(22, 118, 40, 134, pele)
+
+    ov(-14, 22, 14, 60, pele)
+    ov(-8, 38, -4, 42, OUT, OUT)
+    ov(4, 38, 8, 42, OUT, OUT)
+
+    if modelo == "careca":
+        ov(-7, 26, -2, 31, "#f5dcc0", "#f5dcc0")
+    elif modelo == "spiky":
+        pol([(-15, 36), (-17, 16), (-8, 24), (-5, 6), (1, 22), (7, 4), (10, 22), (18, 14), (15, 36)], cabelo)
+    elif modelo == "rabo":
+        arco(-15, 18, 15, 52, cabelo)
+        lin([(12, 30), (36, 50), (34, 72)], cabelo, 7)
+    elif modelo == "longo":
+        arco(-15, 18, 15, 52, cabelo)
+    elif modelo == "elmo":
+        arco(-16, 16, 16, 54, f["roupa"])
+        pol([(-12, 28), (-32, 2), (-20, 32)], f["detalhe"])
+        pol([(12, 28), (32, 2), (20, 32)], f["detalhe"])
+        ret(-14, 48, 14, 60, f["detalhe"])
+    elif modelo == "mascara":
+        ret(-14, 46, 14, 60, f["roupa"])
+        ret(-15, 28, 15, 35, f["detalhe"])
+        pol([(14, 30), (36, 36), (30, 46), (14, 36)], f["detalhe"])
+
+    arma = f["arma"]
+    if arma == "nunchaku":
+        lin([(-46, 120), (-52, 66)], "#7a4a22", 6)
+        lin([(46, 120), (52, 66)], "#7a4a22", 6)
+        lin([(-52, 66), (-40, 30), (0, 22), (40, 30), (52, 66)], "#cfcfcf", 2)
+    elif arma == "lanca":
+        lin([(50, 22), (50, 198)], "#7a4a22", 4)
+        pol([(50, 0), (43, 24), (50, 20), (57, 24)], "#d7dbe6")
+    elif arma == "katana":
+        lin([(34, 120), (62, 34)], "#e8ecf4", 4)
+        lin([(28, 114), (42, 122)], OURO, 4)
+    elif arma == "adagas":
+        lin([(-31, 126), (-44, 96)], "#e8ecf4", 3)
+        lin([(31, 126), (44, 96)], "#e8ecf4", 3)
+    elif arma == "cajado":
+        lin([(-46, 24), (-46, 198)], "#7a4a22", 5)
+        ov(-54, 10, -38, 28, "#f0a020")
+
+
+def chama(c, x, base, w, h):
+    pts = [(0, 0), (0.2, -0.5), (0.35, -0.3), (0.5, -1), (0.65, -0.35), (0.8, -0.55), (1, 0)]
+    c.create_polygon([v for px, py in pts for v in (x + px * w, base + py * h)], fill="#f0a020", outline="")
+    pts = [(0.25, 0), (0.4, -0.35), (0.5, -0.6), (0.62, -0.3), (0.75, 0)]
+    c.create_polygon([v for px, py in pts for v in (x + px * w, base + py * h)], fill="#ffd23f", outline="")
 
 
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title(f"Cavaleiro {NOME}")
-        self.geometry("880x640")
+        self.title("Escolha seu lutador")
+        self.geometry("900x550")
         self.resizable(False, False)
-        self.configure(fg_color=MADEIRA)
+        self.configure(fg_color="#2a2a2a")
 
-        self.equip = {k: None for k, _ in ESQUERDA + DIREITA}
-        self.equip["arma"] = "espada_ferro"
-        self.equip["escudo"] = "escudo"
-        self.equip["peito"] = "peitoral"
+        self.jogador = 3
+        self.oponente = 4
+        self.imgs = {}
 
-        self.bag = [
-            ["espada_longa", 1],
-            ["elmo", 1],
-            ["ombreiras", 1],
-            ["luvas", 1],
-            ["botas", 1],
-            ["capa", 1],
-            ["colar", 1],
-            ["anel_rubi", 1],
-            ["anel_ouro", 1],
-            ["amuleto", 1],
-            ["pocao", 3],
-            ["cenoura", 11],
-            ["erva", 4],
-            ["moedas", 120],
-        ]
-        self.bag += [None] * (40 - len(self.bag))
+        self.tela = tk.Canvas(self, width=900, height=470, bg=FUNDO, highlightthickness=0)
+        self.tela.pack()
 
-        self.vida = 60
-        self.skin = 0
-        self.msg = "Clique em um item da mochila para equipar ou usar."
-        self.botoes_slot = {}
-        self.botoes_bag = []
+        barra = ctk.CTkFrame(self, fg_color="transparent")
+        barra.pack(pady=(10, 0))
+        ctk.CTkButton(barra, text="Sortear oponente", width=160, fg_color="#1f6f8b",
+                      hover_color="#2a8aa8", command=self.sortear).pack(side="left", padx=8)
+        ctk.CTkButton(barra, text="Lutar!", width=160, fg_color="#c0392b",
+                      hover_color="#e04a3a", font=("Arial", 14, "bold"), command=self.lutar).pack(side="left", padx=8)
+        ctk.CTkLabel(self, text="Clique para escolher seu lutador. Clique direito escolhe o oponente.",
+                     font=("Arial", 12), text_color="#cfcfcf").pack(pady=(8, 0))
 
-        self.montar()
-        self.atualizar()
+        self.redesenhar()
 
-    def montar(self):
-        cab = ctk.CTkFrame(self, fg_color=PAINEL, border_color=BORDA, border_width=2, corner_radius=10)
-        cab.pack(fill="x", padx=14, pady=(14, 8))
-        ctk.CTkLabel(
-            cab,
-            text=f"Cavaleiro {NOME} - Nível {NIVEL}",
-            font=("Georgia", 26, "bold"),
-            text_color=OURO,
-        ).pack(pady=(8, 2))
-        linha = ctk.CTkFrame(cab, fg_color="transparent")
-        linha.pack(pady=(0, 10))
-        self.lbl_vida = ctk.CTkLabel(linha, text="", font=("Arial", 13), text_color=TEXTO)
-        self.lbl_vida.pack(side="left", padx=(0, 10))
-        self.barra = ctk.CTkProgressBar(linha, width=280, height=12, progress_color="#c0392b", fg_color=SLOT)
-        self.barra.pack(side="left")
+    def imagem(self, f, tam, espelho):
+        chave = (f["nome"], tam, espelho)
+        if chave not in self.imgs:
+            img = None
+            arq = ASSETS / f"{nome_arquivo(f['nome'])}.png"
+            if Image and arq.exists():
+                try:
+                    im = Image.open(arq).convert("RGBA").resize((tam, tam), Image.LANCZOS)
+                    if espelho:
+                        im = ImageOps.mirror(im)
+                    img = ImageTk.PhotoImage(im)
+                except OSError:
+                    img = None
+            self.imgs[chave] = img
+        return self.imgs[chave]
 
-        self.status = ctk.CTkLabel(self, text=self.msg, font=("Arial", 13), text_color=TEXTO, anchor="w")
-        self.status.pack(side="bottom", fill="x", padx=20, pady=(4, 10))
+    def escolher(self, i):
+        self.jogador = i
+        if self.oponente == i:
+            self.oponente = random.choice([k for k in range(len(LUTADORES)) if k != i])
+        self.redesenhar()
 
-        corpo = ctk.CTkFrame(self, fg_color="transparent")
-        corpo.pack(fill="both", expand=True, padx=14)
+    def definir_oponente(self, i):
+        if i != self.jogador:
+            self.oponente = i
+            self.redesenhar()
 
-        esq = ctk.CTkFrame(corpo, fg_color=PAINEL, border_color=BORDA, border_width=2, corner_radius=10)
-        esq.pack(side="left", fill="y")
-        dire = ctk.CTkFrame(corpo, fg_color=PAINEL, border_color=BORDA, border_width=2, corner_radius=10)
-        dire.pack(side="left", fill="both", expand=True, padx=(10, 0))
+    def sortear(self):
+        self.oponente = random.choice([k for k in range(len(LUTADORES)) if k != self.jogador])
+        self.redesenhar()
 
-        for i, (chave, rotulo) in enumerate(ESQUERDA):
-            self.criar_slot(esq, chave, rotulo).grid(row=i, column=0, padx=(10, 4), pady=4)
-        for i, (chave, rotulo) in enumerate(DIREITA):
-            self.criar_slot(esq, chave, rotulo).grid(row=i, column=2, padx=(4, 10), pady=4)
-
-        self.tela = tk.Canvas(esq, width=230, height=300, bg=PALCO, highlightthickness=2, highlightbackground=SLOT_BORDA)
-        self.tela.grid(row=0, column=1, rowspan=5, padx=4, pady=(10, 4))
-
-        est = ctk.CTkFrame(esq, fg_color="transparent")
-        est.grid(row=5, column=1, pady=(2, 0))
-        self.lbl_dano = self.criar_stat(est, "DANO", 0)
-        self.lbl_arm = self.criar_stat(est, "ARMADURA", 1)
-
-        self.criar_slot(esq, "arma", "Arma", tam=68).grid(row=6, column=0, padx=(10, 4), pady=(2, 10))
-        self.criar_slot(esq, "escudo", "Escudo", tam=68).grid(row=6, column=2, padx=(4, 10), pady=(2, 10))
-
-        botoes = ctk.CTkFrame(esq, fg_color="transparent")
-        botoes.grid(row=6, column=1, pady=(2, 10))
-        ctk.CTkButton(botoes, text="Skins", width=100, fg_color="#1f6f8b", hover_color="#2a8aa8", command=self.trocar_skin).pack(side="left", padx=4)
-        ctk.CTkButton(botoes, text="Atributos", width=100, fg_color="#1f6f8b", hover_color="#2a8aa8", command=self.abrir_atributos).pack(side="left", padx=4)
-
-        ctk.CTkLabel(dire, text="Mochila", font=("Georgia", 20, "bold"), text_color=OURO).pack(pady=(10, 4))
-        self.grade = ctk.CTkScrollableFrame(dire, width=270, height=380, fg_color=MADEIRA, corner_radius=8)
-        self.grade.pack(fill="both", expand=True, padx=10)
-        ctk.CTkButton(
-            dire,
-            text=f"Adicionar 5 espaços: {CUSTO_ESPACOS} moedas",
-            fg_color="#6b4e2e",
-            hover_color="#85623a",
-            text_color=TEXTO,
-            command=self.adicionar_espacos,
-        ).pack(pady=10, padx=10, fill="x")
-        self.montar_bag()
-
-    def criar_stat(self, pai, rotulo, col):
-        ctk.CTkLabel(pai, text=rotulo, font=("Georgia", 13, "bold"), text_color="#e8d6a8").grid(row=0, column=col, padx=18)
-        lbl = ctk.CTkLabel(pai, text="0", font=("Georgia", 26, "bold"), text_color=OURO)
-        lbl.grid(row=1, column=col)
-        return lbl
-
-    def criar_slot(self, pai, chave, rotulo, tam=56):
-        btn = ctk.CTkButton(
-            pai,
-            width=tam,
-            height=tam,
-            text="",
-            corner_radius=8,
-            border_width=2,
-            border_color=SLOT_BORDA,
-            fg_color=SLOT,
-            hover_color=SLOT_HOVER,
-            font=("Arial", 10),
-            command=lambda: self.clicar_slot(chave),
-        )
-        btn.bind("<Enter>", lambda e: self.dica_slot(chave), add="+")
-        btn.bind("<Leave>", lambda e: self.dica(self.msg), add="+")
-        self.botoes_slot[chave] = (btn, rotulo)
-        return btn
-
-    def montar_bag(self):
-        for w in self.grade.winfo_children():
-            w.destroy()
-        self.botoes_bag = []
-        for i in range(len(self.bag)):
-            b = ctk.CTkButton(
-                self.grade,
-                width=48,
-                height=48,
-                text="",
-                corner_radius=6,
-                border_width=2,
-                border_color=SLOT_BORDA,
-                fg_color=SLOT,
-                hover_color=SLOT_HOVER,
-                font=("Arial", 11, "bold"),
-                command=lambda i=i: self.clicar_bag(i),
-            )
-            b.grid(row=i // 5, column=i % 5, padx=3, pady=3)
-            b.bind("<Enter>", lambda e, i=i: self.dica_bag(i), add="+")
-            b.bind("<Leave>", lambda e: self.dica(self.msg), add="+")
-            self.botoes_bag.append(b)
-
-    def dano(self):
-        return DANO_BASE + sum(ITENS[v]["dano"] for v in self.equip.values() if v)
-
-    def armadura(self):
-        return ARMADURA_BASE + sum(ITENS[v]["armadura"] for v in self.equip.values() if v)
-
-    def descricao(self, id_):
-        d = ITENS[id_]
-        partes = []
-        if d["dano"]:
-            partes.append(f"Dano +{d['dano']}")
-        if d["armadura"]:
-            partes.append(f"Armadura +{d['armadura']}")
-        if d["cura"]:
-            partes.append(f"Cura {d['cura']}")
-        return f"{d['nome']} - " + (", ".join(partes) if partes else "item de troca")
-
-    def avisar(self, texto):
-        self.msg = texto
-        self.status.configure(text=texto)
-
-    def dica(self, texto):
-        self.status.configure(text=texto)
-
-    def dica_slot(self, chave):
-        id_ = self.equip[chave]
-        if id_:
-            self.dica(self.descricao(id_) + " (clique para guardar)")
-        else:
-            self.dica(f"Espaço vazio: {self.botoes_slot[chave][1]}")
-
-    def dica_bag(self, i):
-        entrada = self.bag[i]
-        if entrada:
-            self.dica(self.descricao(entrada[0]))
-
-    def destino(self, tipo):
-        if tipo == "anel":
-            if not self.equip["anel1"]:
-                return "anel1"
-            if not self.equip["anel2"]:
-                return "anel2"
-            return "anel1"
-        return tipo
-
-    def clicar_bag(self, i):
-        entrada = self.bag[i]
-        if not entrada:
-            return
-        id_, _ = entrada
-        d = ITENS[id_]
-        if d["tipo"] == "consumivel":
-            if self.vida >= VIDA_MAX:
-                self.avisar("Sua vida já está cheia.")
-                return
-            self.vida = min(VIDA_MAX, self.vida + d["cura"])
-            entrada[1] -= 1
-            if entrada[1] <= 0:
-                self.bag[i] = None
-            self.avisar(f"Você usou {d['nome']}: +{d['cura']} de vida.")
-        elif d["tipo"] == "misc":
-            self.avisar(f"{d['nome']}: servem para ampliar a mochila.")
-        else:
-            slot = self.destino(d["tipo"])
-            antigo = self.equip[slot]
-            self.equip[slot] = id_
-            self.bag[i] = [antigo, 1] if antigo else None
-            self.avisar(f"{d['nome']} equipado.")
-        self.atualizar()
-
-    def clicar_slot(self, chave):
-        id_ = self.equip[chave]
-        if not id_:
-            return
-        livre = next((i for i, v in enumerate(self.bag) if v is None), None)
-        if livre is None:
-            self.avisar("Mochila cheia. Libere espaço ou adicione mais.")
-            return
-        self.bag[livre] = [id_, 1]
-        self.equip[chave] = None
-        self.avisar(f"{ITENS[id_]['nome']} guardado na mochila.")
-        self.atualizar()
-
-    def adicionar_espacos(self):
-        idx = next((i for i, v in enumerate(self.bag) if v and v[0] == "moedas"), None)
-        if idx is None or self.bag[idx][1] < CUSTO_ESPACOS:
-            self.avisar(f"Você precisa de {CUSTO_ESPACOS} moedas para ampliar a mochila.")
-            return
-        self.bag[idx][1] -= CUSTO_ESPACOS
-        if self.bag[idx][1] <= 0:
-            self.bag[idx] = None
-        self.bag += [None] * 5
-        self.montar_bag()
-        self.avisar("Mochila ampliada em 5 espaços.")
-        self.atualizar()
-
-    def trocar_skin(self):
-        self.skin = (self.skin + 1) % len(SKINS)
-        self.avisar("Skin alterada.")
-        self.desenhar()
-
-    def abrir_atributos(self):
-        jan = ctk.CTkToplevel(self)
-        jan.title("Atributos")
-        jan.geometry("320x300")
-        jan.configure(fg_color=MADEIRA)
-        jan.transient(self)
-        jan.after(150, jan.focus)
-        linhas = [
-            ("Nível", NIVEL),
-            ("Vida", f"{self.vida}/{VIDA_MAX}"),
-            ("Dano base", DANO_BASE),
-            ("Bônus de dano", f"+{self.dano() - DANO_BASE}"),
-            ("Dano total", self.dano()),
-            ("Armadura base", ARMADURA_BASE),
-            ("Bônus de armadura", f"+{self.armadura() - ARMADURA_BASE}"),
-            ("Armadura total", self.armadura()),
-        ]
-        jan.grid_columnconfigure(0, weight=1)
-        jan.grid_columnconfigure(1, weight=1)
-        for r, (nome, valor) in enumerate(linhas):
-            destaque = nome.endswith("total")
-            cor = OURO if destaque else TEXTO
-            fonte = ("Georgia", 16, "bold") if destaque else ("Arial", 14)
-            ctk.CTkLabel(jan, text=nome, font=fonte, text_color=cor, anchor="w").grid(row=r, column=0, padx=(24, 8), pady=6, sticky="w")
-            ctk.CTkLabel(jan, text=str(valor), font=fonte, text_color=cor, anchor="e").grid(row=r, column=1, padx=(8, 24), pady=6, sticky="e")
-
-    def desenhar(self):
+    def redesenhar(self):
         c = self.tela
         c.delete("all")
-        contorno = "#2a1a0f"
-        c.create_oval(25, 245, 205, 292, fill="#0a2a37", outline="")
-        c.create_rectangle(86, 222, 110, 262, fill="#5b3a1e", outline=contorno)
-        c.create_rectangle(120, 222, 144, 262, fill="#5b3a1e", outline=contorno)
-        c.create_rectangle(88, 180, 108, 226, fill="#7d8190", outline=contorno)
-        c.create_rectangle(122, 180, 142, 226, fill="#7d8190", outline=contorno)
-        c.create_rectangle(80, 112, 150, 196, fill=SKINS[self.skin], outline=contorno, width=2)
-        c.create_line(80, 172, 150, 172, fill="#6b4e2e", width=4)
-        if self.equip["peito"]:
-            c.create_rectangle(88, 118, 142, 168, fill="#c4c8d4", outline=contorno, width=2)
-            c.create_line(115, 118, 115, 168, fill="#8f95a6", width=2)
-        c.create_rectangle(68, 126, 84, 190, fill="#9aa0b0", outline=contorno)
-        c.create_rectangle(146, 126, 162, 190, fill="#9aa0b0", outline=contorno)
-        c.create_oval(62, 106, 96, 138, fill="#b8bcc8", outline=contorno)
-        c.create_oval(134, 106, 168, 138, fill="#b8bcc8", outline=contorno)
-        c.create_oval(97, 66, 133, 108, fill="#d9a679", outline=contorno)
-        c.create_oval(105, 84, 110, 89, fill=contorno, outline="")
-        c.create_oval(120, 84, 125, 89, fill=contorno, outline="")
-        if self.equip["cabeca"]:
-            c.create_arc(94, 60, 136, 104, start=0, extent=180, style="chord", fill="#c4c8d4", outline=contorno, width=2)
-            c.create_rectangle(113, 76, 117, 100, fill="#c4c8d4", outline="")
-        else:
-            c.create_arc(95, 62, 135, 100, start=0, extent=180, style="chord", fill="#5a3b20", outline="")
-        if self.equip["escudo"]:
-            c.create_oval(127, 122, 203, 198, fill="#7a4a22", outline="#aeb4c4", width=4)
-            c.create_line(165, 122, 165, 198, fill="#aeb4c4", width=4)
-            c.create_line(127, 160, 203, 160, fill="#aeb4c4", width=4)
-        if self.equip["arma"]:
-            c.create_line(64, 160, 63, 178, fill="#6b4e2e", width=7)
-            c.create_line(52, 182, 78, 178, fill=OURO, width=5)
-            c.create_line(65, 182, 52, 264, fill="#d7dbe6", width=7)
+        c.create_oval(-90, -90, 90, 90, fill="#7a7a7a", outline="")
+        c.create_oval(810, -90, 990, 90, fill="#7a7a7a", outline="")
+        c.create_oval(-60, 250, 130, 440, fill="#848484", outline="")
+        c.create_oval(770, 250, 960, 440, fill="#848484", outline="")
+        for x, w, h in ((0, 70, 110), (55, 60, 80), (790, 60, 80), (830, 70, 110)):
+            chama(c, x, 345, w, h)
 
-    def atualizar(self):
-        for chave, (btn, rotulo) in self.botoes_slot.items():
-            id_ = self.equip[chave]
-            if id_:
-                d = ITENS[id_]
-                btn.configure(
-                    text=d["sigla"],
-                    fg_color=d["cor"],
-                    hover_color=d["cor"],
-                    text_color=ESCURO,
-                    border_color=OURO,
-                    font=("Arial", 16, "bold"),
-                )
+        self.painel(125, self.jogador, False)
+        self.painel(775, self.oponente, True)
+
+        c.create_text(452, 34, text="ESCOLHA SEU LUTADOR!", font=("Arial", 22, "bold"), fill="#5a3a00")
+        c.create_text(450, 32, text="ESCOLHA SEU LUTADOR!", font=("Arial", 22, "bold"), fill=OURO)
+
+        cw, ph, plh, gap = 110, 112, 18, 10
+        x_ini, y_ini = 275, 62
+        for i, f in enumerate(LUTADORES):
+            x0 = x_ini + (i % 3) * (cw + gap)
+            y0 = y_ini + (i // 3) * (ph + plh + gap)
+            tag = f"card{i}"
+            c.create_rectangle(x0, y0, x0 + cw, y0 + ph, fill=f["fundo"], outline="", tags=tag)
+            c.create_oval(x0 + 15, y0 + 8, x0 + cw - 15, y0 + 98, fill=clarear(f["fundo"], 0.3), outline="", tags=tag)
+            img = self.imagem(f, 110, False)
+            if img:
+                c.create_image(x0 + cw / 2, y0 + ph, image=img, anchor="s", tags=tag)
             else:
-                btn.configure(
-                    text=rotulo,
-                    fg_color=SLOT,
-                    hover_color=SLOT_HOVER,
-                    text_color=TEXTO_MUDO,
-                    border_color=SLOT_BORDA,
-                    font=("Arial", 10),
-                )
-        for i, btn in enumerate(self.botoes_bag):
-            entrada = self.bag[i]
-            if entrada:
-                d = ITENS[entrada[0]]
-                texto = d["sigla"] + (f"\n×{entrada[1]}" if entrada[1] > 1 else "")
-                btn.configure(text=texto, fg_color=d["cor"], hover_color=d["cor"], text_color=ESCURO)
+                desenhar_lutador(c, f, x0 + cw / 2, y0 + 8, 0.5, False, tag)
+            c.create_rectangle(x0, y0 + ph, x0 + cw, y0 + ph + plh, fill=OURO, outline="", tags=tag)
+            c.create_text(x0 + cw / 2, y0 + ph + plh / 2, text=f["nome"].upper(), font=("Arial", 9, "bold"),
+                          fill=OUT, tags=tag)
+            borda, larg = OURO, 3
+            if i == self.jogador:
+                borda, larg = "#ffffff", 4
+            elif i == self.oponente:
+                borda, larg = "#e03a3a", 4
+            c.create_rectangle(x0, y0, x0 + cw, y0 + ph + plh, fill="", outline=borda, width=larg, tags=tag)
+            if i in (self.jogador, self.oponente):
+                voce = i == self.jogador
+                larg_tag = 36 if voce else 64
+                c.create_rectangle(x0 + 3, y0 + 3, x0 + 3 + larg_tag, y0 + 17, fill="#ffffff" if voce else "#e03a3a",
+                                   outline="", tags=tag)
+                c.create_text(x0 + 3 + larg_tag / 2, y0 + 10, text="VOCÊ" if voce else "OPONENTE", font=("Arial", 8, "bold"),
+                              fill=OUT if voce else "#ffffff", tags=tag)
+            c.tag_bind(tag, "<Button-1>", lambda e, i=i: self.escolher(i))
+            c.tag_bind(tag, "<Button-3>", lambda e, i=i: self.definir_oponente(i))
+            c.tag_bind(tag, "<Button-2>", lambda e, i=i: self.definir_oponente(i))
+            c.tag_bind(tag, "<Enter>", lambda e: c.configure(cursor="hand2"))
+            c.tag_bind(tag, "<Leave>", lambda e: c.configure(cursor=""))
+
+        a, b = LUTADORES[self.jogador], LUTADORES[self.oponente]
+        for r, (rotulo, chave) in enumerate((("FORÇA", "forca"), ("AGILIDADE", "agil"), ("DEFESA", "defesa"))):
+            y = 372 + r * 26
+            c.create_text(450, y, text=rotulo, font=("Arial", 10, "bold"), fill="#2a1a0f")
+            c.create_rectangle(405 - a[chave] * 10, y - 6, 405, y + 6, fill=OURO, outline=OUT)
+            c.create_rectangle(495, y - 6, 495 + b[chave] * 10, y + 6, fill="#d9453a", outline=OUT)
+
+    def painel(self, cx, i, espelho):
+        c = self.tela
+        f = LUTADORES[i]
+        img = self.imagem(f, 250, espelho)
+        if img:
+            c.create_image(cx, 328, image=img, anchor="s")
+        else:
+            desenhar_lutador(c, f, cx, 95, 1.15, espelho)
+        c.create_rectangle(cx - 100, 326, cx + 100, 346, fill="#5a5a5a", outline=OUT)
+        c.create_rectangle(cx - 80, 346, cx + 80, 360, fill="#484848", outline=OUT)
+        c.create_text(cx + 2, 400, text=f["nome"].upper(), font=("Arial", 24, "bold"), fill="#5a3a00")
+        c.create_text(cx, 398, text=f["nome"].upper(), font=("Arial", 24, "bold"), fill="#f2a900")
+
+    def lutar(self):
+        lut = [LUTADORES[self.jogador], LUTADORES[self.oponente]]
+        vida = [100, 100]
+        a, b = lut
+        if a["agil"] != b["agil"]:
+            turno = 0 if a["agil"] > b["agil"] else 1
+        else:
+            turno = random.randint(0, 1)
+        linhas = []
+        while min(vida) > 0:
+            atq, dfs = lut[turno], lut[1 - turno]
+            if random.random() < dfs["agil"] * 0.03:
+                linhas.append(f"{atq['nome']} ataca, mas {dfs['nome']} desvia.")
             else:
-                btn.configure(text="", fg_color=SLOT, hover_color=SLOT_HOVER)
-        self.lbl_dano.configure(text=str(self.dano()))
-        self.lbl_arm.configure(text=str(self.armadura()))
-        self.lbl_vida.configure(text=f"Vida {self.vida}/{VIDA_MAX}")
-        self.barra.set(self.vida / VIDA_MAX)
-        self.desenhar()
+                dano = max(3, atq["forca"] * 2 + random.randint(0, 8) - dfs["defesa"])
+                vida[1 - turno] = max(0, vida[1 - turno] - dano)
+                linhas.append(f"{atq['nome']} causa {dano} de dano em {dfs['nome']} ({vida[1 - turno]}/100).")
+            turno = 1 - turno
+        vencedor = lut[0] if vida[1] == 0 else lut[1]
+
+        jan = ctk.CTkToplevel(self)
+        jan.title("Resultado da luta")
+        jan.geometry("460x400")
+        jan.configure(fg_color="#2a2a2a")
+        jan.transient(self)
+        jan.after(150, jan.focus)
+        ctk.CTkLabel(jan, text=f"{vencedor['nome'].upper()} VENCEU!", font=("Arial", 22, "bold"),
+                     text_color=OURO).pack(pady=(16, 8))
+        caixa = ctk.CTkTextbox(jan, width=420, height=290, font=("Arial", 13))
+        caixa.pack(padx=20)
+        caixa.insert("end", "\n".join(linhas))
+        caixa.configure(state="disabled")
 
 
 if __name__ == "__main__":
